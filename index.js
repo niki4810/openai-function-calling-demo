@@ -37,6 +37,23 @@ const tools = [
       },
     },
   },
+  {
+    type: "function",
+    function: {
+      name: "find_contacts",
+      description: "Find contacts by a simple search term.",
+      parameters: {
+        type: "object",
+        properties: {
+          query: {
+            type: "string",
+            description: "Search in name, city, or occupation.",
+          },
+        },
+        required: ["query"],
+      },
+    },
+  },
 ];
 
 const toolFnsMap = {
@@ -44,6 +61,25 @@ const toolFnsMap = {
     // This need not be a promise; used here to simulate a network call.
     return new Promise((resolve) => {
       setTimeout(() => resolve(mockUsers), 1000);
+    });
+  },
+  find_contacts: async ({ query } = {}) => {
+    const queryText = String(query ?? "").trim().toLowerCase();
+    if (!queryText) return [];
+
+    return mockUsers.filter((user) => {
+      const fullName = [user.firstName, user.middleName, user.lastName]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
+      const city = String(user.address?.city ?? "").toLowerCase();
+      const occupation = String(user.occupation ?? "").toLowerCase();
+
+      return (
+        fullName.includes(queryText) ||
+        city.includes(queryText) ||
+        occupation.includes(queryText)
+      );
     });
   },
 };
@@ -82,10 +118,13 @@ async function main() {
         // Step 5:  call the available tool.
         for (const toolCall of assistantMessage.tool_calls) {
           const toolFn = toolFnsMap[toolCall.function.name];
+          const toolArgs = toolCall.function.arguments
+            ? JSON.parse(toolCall.function.arguments)
+            : undefined;
           console.log(`calling ${toolCall.function.name} to get results`);
 
           const toolResult = toolFn
-            ? await toolFn()
+            ? await toolFn(toolArgs)
             : { error: `Unknown tool: ${toolCall.function.name}` };
 
          // Step 6: Pass back the tool response as context back to LLM
