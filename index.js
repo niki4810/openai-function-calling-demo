@@ -13,12 +13,9 @@ const rl = readline.createInterface({
 
 // Step 1: update system prompt
 const SYSTEM_PROMPT = `
- You are a helpful AI Contacts manager assistant. You will have answers to a contacts list of users.
- You will use that as context and take a question from user, search the contacts and try to answer users questions.
+ You are a helpful AI Contacts manager assistant.
+ Use the available tools to access the contacts list when needed.
  If the question is not related to the provided contacts, just say you cannot answer that.
-
- ### Contacts lists
- ${JSON.stringify(mockUsers)}
 `;
 const messages = [
   {
@@ -26,6 +23,31 @@ const messages = [
     content: SYSTEM_PROMPT,
   },
 ];
+
+const tools = [
+  {
+    type: "function",
+    function: {
+      name: "get_all_contacts",
+      description: "Return the full contacts list for answering user questions.",
+      parameters: {
+        type: "object",
+        properties: {},
+        required: [],
+      },
+    },
+  },
+];
+
+const toolFnsMap = {
+  get_all_contacts: async () => {
+    // This need not be a promise; used here to simulate a network call.
+    return new Promise((resolve) => {
+      setTimeout(() => resolve(mockUsers), 1000);
+    });
+  },
+};
+
 
 async function main() {
   console.log("Chatbot ready. Type 'exit' to quit.\n");
@@ -41,20 +63,54 @@ async function main() {
 
     // Step 2: Push new user message into conversation history
     messages.push({ role: "user", content: userInput });
-    try {
-      // Step 3: Call OpenAI Chat Completions API
 
+    try {
+      // Step 3: Call OpenAI Chat Completions API with tools
       const response = await client.chat.completions.create({
         model: "gpt-4.1-mini",
         messages,
+        tools,
       });
 
-      const assistantReply = response.choices[0].message.content;
 
-      console.log("\nAssistant:", assistantReply, "\n");
+      const assistantMessage = response.choices[0].message;
 
-      // Step 4: Push assistant reply to memory
-      messages.push({ role: "assistant", content: assistantReply });
+      // Step 4: If assistant detects a tool that you can use, this check would pass.
+      if (assistantMessage.tool_calls?.length) {
+        messages.push(assistantMessage);
+
+        // Step 5:  call the available tool.
+        for (const toolCall of assistantMessage.tool_calls) {
+          const toolFn = toolFnsMap[toolCall.function.name];
+          console.log(`calling ${toolCall.function.name} to get results`);
+
+          const toolResult = toolFn
+            ? await toolFn()
+            : { error: `Unknown tool: ${toolCall.function.name}` };
+
+         // Step 6: Pass back the tool response as context back to LLM
+          messages.push({
+            role: "tool",
+            tool_call_id: toolCall.id,
+            content: JSON.stringify(toolResult),
+          });
+        }
+
+        // Step 7: Make another call with tool response as context and the original question
+        const followUp = await client.chat.completions.create({
+          model: "gpt-4.1-mini",
+          messages,
+        });
+
+        // Step 8: Return the final response.
+        const finalReply = followUp.choices[0].message.content;
+        console.log("\nAssistant:", finalReply, "\n");
+        messages.push({ role: "assistant", content: finalReply });
+      } else {
+        const assistantReply = assistantMessage.content;
+        console.log("\nAssistant:", assistantReply, "\n");
+        messages.push({ role: "assistant", content: assistantReply });
+      }
     } catch (error) {
       console.error("Error:", error);
     }
