@@ -16,6 +16,13 @@ const SYSTEM_PROMPT = `
  You are a helpful AI Contacts manager assistant.
  Use the available tools to access the contacts list when needed.
  If the question is not related to the provided contacts, just say you cannot answer that.
+ Always respond in JSON using this shape:
+ {
+   "answer": "string",
+   "matches": [
+     { "fullName": "string", "city": "string", "occupation": "string" }
+   ]
+ }
 `;
 const messages = [
   {
@@ -85,6 +92,7 @@ const toolFnsMap = {
 };
 
 
+
 async function main() {
   console.log("Chatbot ready. Type 'exit' to quit.\n");
 
@@ -142,11 +150,11 @@ async function main() {
         });
 
         // Step 8: Return the final response.
-        const finalReply = followUp.choices[0].message.content;
+        const finalReply = followUp.choices[0].message.content ?? "";
         console.log("\nAssistant:", finalReply, "\n");
         messages.push({ role: "assistant", content: finalReply });
       } else {
-        const assistantReply = assistantMessage.content;
+        const assistantReply = assistantMessage.content ?? "";
         console.log("\nAssistant:", assistantReply, "\n");
         messages.push({ role: "assistant", content: assistantReply });
       }
