@@ -16,13 +16,6 @@ const SYSTEM_PROMPT = `
  You are a helpful AI Contacts manager assistant.
  Use the available tools to access the contacts list when needed.
  If the question is not related to the provided contacts, just say you cannot answer that.
- Always respond in JSON using this shape:
- {
-   "answer": "string",
-   "matches": [
-     { "fullName": "string", "city": "string", "occupation": "string" }
-   ]
- }
 `;
 const messages = [
   {
@@ -91,7 +84,34 @@ const toolFnsMap = {
   },
 };
 
-
+const structuredResponseFormat = {
+  type: "json_schema",
+  json_schema: {
+    name: "contact_response",
+    schema: {
+      type: "object",
+      properties: {
+        answer: { type: "string" },
+        matches: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: {
+              fullName: { type: "string" },
+              city: { type: "string" },
+              occupation: { type: "string" },
+            },
+            required: ["fullName", "city", "occupation"],
+            additionalProperties: false,
+          },
+        },
+      },
+      required: ["answer", "matches"],
+      additionalProperties: false,
+    },
+    strict: true,
+  },
+};
 
 async function main() {
   console.log("Chatbot ready. Type 'exit' to quit.\n");
@@ -114,6 +134,7 @@ async function main() {
         model: "gpt-4.1-mini",
         messages,
         tools,
+        response_format: structuredResponseFormat,
       });
 
 
@@ -147,6 +168,7 @@ async function main() {
         const followUp = await client.chat.completions.create({
           model: "gpt-4.1-mini",
           messages,
+          response_format: structuredResponseFormat,
         });
 
         // Step 8: Return the final response.
