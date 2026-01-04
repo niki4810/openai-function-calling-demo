@@ -1,0 +1,26 @@
+{
+  "name": "openai-function-calling-demo",
+  "version": "1.0.0",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/niki4810/openai-function-calling-demo.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/niki4810/openai-function-calling-demo/issues"
+  },
+  "homepage": "https://github.com/niki4810/openai-function-calling-demo#readme",
+  "description": "",
+  "dependencies": {
+    "@faker-js/faker": "^10.1.0",
+    "dotenv": "^17.2.3",
+    "openai": "^6.10.0",
+    "readline-sync": "^1.4.10"
+  }
+}
